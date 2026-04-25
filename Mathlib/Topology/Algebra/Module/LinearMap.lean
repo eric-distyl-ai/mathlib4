@@ -1349,6 +1349,39 @@ theorem IsIdempotentElem.isClosed_range [T1Space M] {p : M →L[R] M}
 
 end ContinuousLinearMap
 
+namespace Submodule
+
+variable {R : Type*} [Ring R] {M : Type*} [TopologicalSpace M] [AddCommGroup M] [Module R M]
+
+open ContinuousLinearMap
+
+/-- Two submodules `p` and `q` of a topological module `M` are *topological
+complements* of each other if there exists a continuous idempotent endomorphism
+of `M` whose range is `p` and kernel is `q`. Equivalently, `p` and `q` are
+algebraic complements (`IsCompl p q`) and the projection onto `p` along `q` is
+continuous. -/
+def IsTopologicalCompl (p q : Submodule R M) : Prop :=
+  ∃ f : M →L[R] M, IsIdempotentElem f ∧ f.range = p ∧ f.ker = q
+
+namespace IsTopologicalCompl
+
+variable {p q : Submodule R M}
+
+/-- The relation `IsTopologicalCompl` is symmetric: if `p` and `q` are
+topological complements, then so are `q` and `p`. -/
+theorem symm [IsTopologicalAddGroup M] (h : IsTopologicalCompl p q) :
+    IsTopologicalCompl q p := by
+  obtain ⟨f, hf, hrange, hker⟩ := h
+  refine ⟨1 - f, hf.one_sub, ?_, ?_⟩
+  · rw [← hker]
+    exact (LinearMap.IsIdempotentElem.ker_eq_range_one_sub hf.toLinearMap).symm
+  · rw [← hrange]
+    exact (LinearMap.IsIdempotentElem.range_eq_ker_one_sub hf.toLinearMap).symm
+
+end IsTopologicalCompl
+
+end Submodule
+
 section topDualPairing
 
 variable {𝕜 E : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜] [AddCommMonoid E]
