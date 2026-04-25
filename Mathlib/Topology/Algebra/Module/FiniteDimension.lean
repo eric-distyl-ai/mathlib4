@@ -577,6 +577,51 @@ theorem Submodule.ClosedComplemented.of_quotient_finiteDimensional_of_isClosed
   have hker : mkQL.ker = p := p.ker_mkQ
   exact hker ▸ mkQL.closedComplemented_ker_of_rightInverse g hRightInv
 
+/-- For a closed subspace `p` of a Hausdorff topological vector space with `E ⧸ p`
+finite-dimensional, every algebraic complement of `p` is a topological complement. This is
+the TVS-level strengthening of
+`Submodule.IsTopologicalCompl.of_isCompl_finiteDimensional_quotient`, which would otherwise
+need Banach completeness of `E`. -/
+theorem Submodule.IsTopologicalCompl.of_isCompl_isClosed_finiteDimensional_quotient
+    [T2Space E] {p q : Submodule 𝕜 E} (h : IsCompl p q) (hp : IsClosed (p : Set E))
+    [FiniteDimensional 𝕜 (E ⧸ p)] : Submodule.IsTopologicalCompl p q := by
+  haveI : IsClosed (p : Set E) := hp
+  haveI : T3Space (E ⧸ p) := inferInstance
+  haveI : FiniteDimensional 𝕜 q := (p.quotientEquivOfIsCompl q h).finiteDimensional
+  let mkQL : E →L[𝕜] (E ⧸ p) := { toLinearMap := p.mkQ, cont := continuous_quot_mk }
+  let qIso : (E ⧸ p) ≃L[𝕜] q := (p.quotientEquivOfIsCompl q h).toContinuousLinearEquiv
+  let q_proj : E →L[𝕜] q := qIso.toContinuousLinearMap.comp mkQL
+  let g : E →L[𝕜] E := q.subtypeL.comp q_proj
+  -- The underlying linear map of `g` equals the algebraic projection onto `q` along `p`.
+  have hg_lm : (g : E →ₗ[𝕜] E) = Submodule.IsCompl.projection h.symm := by
+    refine LinearMap.ext fun x => ?_
+    obtain ⟨a, b, rfl, _⟩ := q.existsUnique_add_of_isCompl h.symm x
+    rw [map_add (g : E →ₗ[𝕜] E), map_add (Submodule.IsCompl.projection h.symm),
+      Submodule.IsCompl.projection_apply_left h.symm,
+      (Submodule.IsCompl.projection_apply_eq_zero_iff h.symm).mpr b.property, add_zero]
+    have ga : (g : E →ₗ[𝕜] E) (a : E) = (a : E) := by
+      change q.subtype (qIso (p.mkQ (a : E))) = (a : E)
+      simp only [qIso, LinearEquiv.coe_toContinuousLinearEquiv']
+      rw [show p.mkQ ((a : E)) = (Submodule.Quotient.mk (a : E) : E ⧸ p) from rfl,
+        Submodule.quotientEquivOfIsCompl_apply_mk_coe p q h a]
+      rfl
+    have gb : (g : E →ₗ[𝕜] E) (b : E) = 0 := by
+      change q.subtype (qIso (p.mkQ (b : E))) = 0
+      rw [show p.mkQ ((b : E)) = (0 : E ⧸ p) from
+        (Submodule.Quotient.mk_eq_zero p).mpr b.property, map_zero, map_zero]
+    rw [ga, gb, add_zero]
+  -- Build the witness for `IsTopologicalCompl q p` and apply `.symm`.
+  apply Submodule.IsTopologicalCompl.symm
+  refine ⟨g, ?_, ?_, ?_⟩
+  · rw [← ContinuousLinearMap.isIdempotentElem_toLinearMap_iff, hg_lm]
+    exact Submodule.IsCompl.projection_isIdempotentElem h.symm
+  · change LinearMap.range (g : E →ₗ[𝕜] E) = q
+    rw [hg_lm]
+    exact Submodule.IsCompl.projection_range h.symm
+  · change LinearMap.ker (g : E →ₗ[𝕜] E) = p
+    rw [hg_lm]
+    exact Submodule.IsCompl.projection_ker h.symm
+
 /-- If `K` is a complete field and `V` is a finite-dimensional vector space over `K` (equipped with
 any topology so that `V` is a topological `K`-module, meaning `[IsTopologicalAddGroup V]`
 and `[ContinuousSMul K V]`), and `K` is locally compact, then `V` is locally compact.
