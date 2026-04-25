@@ -1398,6 +1398,55 @@ lemma ClosedComplemented.exists_submodule_equiv_prod [IsTopologicalAddGroup M]
   ⟨f.ker, .equivOfRightInverse f p.subtypeL hf,
     fun _ ↦ by ext <;> simp [hf], fun _ ↦ by ext <;> simp, fun _ ↦ rfl⟩
 
+namespace IsTopologicalCompl
+
+variable [IsTopologicalAddGroup M] {p q : Submodule R M}
+
+/-- The continuous linear equivalence between `p × q` and `M` when `p` and `q`
+are topological complements of each other. The forward map is `(a, b) ↦ a + b`
+and the inverse is `x ↦ (proj x, x - proj x)` where `proj` is the witnessing
+continuous projection of `M` onto `p` along `q`. -/
+noncomputable def prodEquiv (h : IsTopologicalCompl p q) : (p × q) ≃L[R] M :=
+  let f : M →L[R] M := Classical.choose h
+  let hf : IsIdempotentElem f := (Classical.choose_spec h).1
+  let hrange : f.range = p := (Classical.choose_spec h).2.1
+  let hker : f.ker = q := (Classical.choose_spec h).2.2
+  let fp : M →L[R] p :=
+    f.codRestrict p fun x => hrange ▸ LinearMap.mem_range_self _ x
+  let fq : M →L[R] q :=
+    (ContinuousLinearMap.id R M - f).codRestrict q fun x => by
+      rw [← hker, LinearMap.mem_ker]
+      change f (x - f x) = 0
+      have hsq : f (f x) = f x := by
+        have := DFunLike.congr_fun hf.eq x
+        rwa [ContinuousLinearMap.mul_apply] at this
+      rw [map_sub, hsq, sub_self]
+  ContinuousLinearEquiv.equivOfInverse
+    (p.subtypeL.coprod q.subtypeL)
+    (fp.prod fq)
+    (fun ⟨a, b⟩ => Prod.ext
+      (Subtype.ext <| by
+        change f (a.val + b.val) = a.val
+        have ha : f a.val = a.val :=
+          (LinearMap.IsIdempotentElem.mem_range_iff hf.toLinearMap).mp
+            (Eq.mp (congrArg (a.val ∈ ·) hrange.symm) a.property)
+        have hb : f b.val = 0 :=
+          LinearMap.mem_ker.mp (Eq.mp (congrArg (b.val ∈ ·) hker.symm) b.property)
+        rw [map_add, ha, hb, add_zero])
+      (Subtype.ext <| by
+        change (a.val + b.val) - f (a.val + b.val) = b.val
+        have ha : f a.val = a.val :=
+          (LinearMap.IsIdempotentElem.mem_range_iff hf.toLinearMap).mp
+            (Eq.mp (congrArg (a.val ∈ ·) hrange.symm) a.property)
+        have hb : f b.val = 0 :=
+          LinearMap.mem_ker.mp (Eq.mp (congrArg (b.val ∈ ·) hker.symm) b.property)
+        rw [map_add, ha, hb, add_zero, add_sub_cancel_left]))
+    (fun x => by
+      change f x + (x - f x) = x
+      abel)
+
+end IsTopologicalCompl
+
 end Submodule
 
 namespace MulOpposite

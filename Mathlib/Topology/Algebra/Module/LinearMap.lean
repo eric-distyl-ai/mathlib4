@@ -1367,6 +1367,38 @@ namespace IsTopologicalCompl
 
 variable {p q : Submodule R M}
 
+/-- An (arbitrary) idempotent continuous endomorphism witnessing
+`IsTopologicalCompl p q`. Its range is `p` and its kernel is `q`. -/
+noncomputable def proj (h : IsTopologicalCompl p q) : M →L[R] M := Classical.choose h
+
+theorem proj_isIdempotentElem (h : IsTopologicalCompl p q) :
+    IsIdempotentElem h.proj :=
+  (Classical.choose_spec h).1
+
+@[simp]
+theorem proj_range (h : IsTopologicalCompl p q) : h.proj.range = p :=
+  (Classical.choose_spec h).2.1
+
+@[simp]
+theorem proj_ker (h : IsTopologicalCompl p q) : h.proj.ker = q :=
+  (Classical.choose_spec h).2.2
+
+theorem isCompl (h : IsTopologicalCompl p q) : IsCompl p q := by
+  rcases h with ⟨f, hf, hrange, hker⟩
+  rw [← hrange, ← hker]
+  exact LinearMap.IsIdempotentElem.isCompl hf.toLinearMap
+
+/-- The continuous projection onto `p` along the topological complement `q`. -/
+noncomputable def linearProj (h : IsTopologicalCompl p q) : M →L[R] p :=
+  h.proj.codRestrict p fun x =>
+    Eq.mp (congrArg (h.proj x ∈ ·) h.proj_range) (LinearMap.mem_range_self _ x)
+
+theorem closedComplemented_left (h : IsTopologicalCompl p q) :
+    ClosedComplemented p :=
+  ⟨h.linearProj, fun x => Subtype.ext <|
+    (LinearMap.IsIdempotentElem.mem_range_iff h.proj_isIdempotentElem.toLinearMap).mp
+      (Eq.mp (congrArg (x.val ∈ ·) h.proj_range.symm) x.property)⟩
+
 /-- The relation `IsTopologicalCompl` is symmetric: if `p` and `q` are
 topological complements, then so are `q` and `p`. -/
 theorem symm [IsTopologicalAddGroup M] (h : IsTopologicalCompl p q) :
@@ -1377,6 +1409,10 @@ theorem symm [IsTopologicalAddGroup M] (h : IsTopologicalCompl p q) :
     exact (LinearMap.IsIdempotentElem.ker_eq_range_one_sub hf.toLinearMap).symm
   · rw [← hrange]
     exact (LinearMap.IsIdempotentElem.range_eq_ker_one_sub hf.toLinearMap).symm
+
+theorem closedComplemented_right [IsTopologicalAddGroup M]
+    (h : IsTopologicalCompl p q) : ClosedComplemented q :=
+  h.symm.closedComplemented_left
 
 end IsTopologicalCompl
 
