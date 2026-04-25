@@ -120,6 +120,22 @@ theorem ClosedComplemented.of_isCompl_isClosed (h : IsCompl p q) (hp : IsClosed 
 
 alias IsCompl.closedComplemented_of_isClosed := ClosedComplemented.of_isCompl_isClosed
 
+/-- For closed subspaces of a Banach space, every algebraic complement is a topological
+complement. This is a consequence of Banach's open mapping theorem, applied through
+`Submodule.prodEquivOfClosedCompl`. -/
+theorem IsTopologicalCompl.of_isCompl_isClosed (h : IsCompl p q) (hp : IsClosed (p : Set E))
+    (hq : IsClosed (q : Set E)) : IsTopologicalCompl p q := by
+  let f : E →L[𝕜] E := p.subtypeL.comp (p.linearProjOfClosedCompl q h hp hq)
+  have hf_lm : (f : E →ₗ[𝕜] E) = Submodule.IsCompl.projection h := by
+    ext x; rfl
+  refine ⟨f, ?_, ?_, ?_⟩
+  · rw [← ContinuousLinearMap.isIdempotentElem_toLinearMap_iff, hf_lm]
+    exact Submodule.IsCompl.projection_isIdempotentElem h
+  · change LinearMap.range (f : E →ₗ[𝕜] E) = p
+    rw [hf_lm]; exact Submodule.IsCompl.projection_range h
+  · change LinearMap.ker (f : E →ₗ[𝕜] E) = q
+    rw [hf_lm]; exact Submodule.IsCompl.projection_ker h
+
 theorem closedComplemented_iff_isClosed_exists_isClosed_isCompl :
     p.ClosedComplemented ↔
       IsClosed (p : Set E) ∧ ∃ q : Submodule 𝕜 E, IsClosed (q : Set E) ∧ IsCompl p q :=
@@ -131,5 +147,13 @@ theorem ClosedComplemented.of_quotient_finiteDimensional [CompleteSpace 𝕜]
   obtain ⟨q, hq⟩ : ∃ q, IsCompl p q := p.exists_isCompl
   haveI : FiniteDimensional 𝕜 q := (p.quotientEquivOfIsCompl q hq).finiteDimensional
   exact .of_isCompl_isClosed hq hp q.closed_of_finiteDimensional
+
+/-- For a closed subspace `p` of a Banach space with `E ⧸ p` finite-dimensional, every algebraic
+complement of `p` is a topological complement. -/
+theorem IsTopologicalCompl.of_isCompl_finiteDimensional_quotient [CompleteSpace 𝕜]
+    {p q : Submodule 𝕜 E} (h : IsCompl p q) (hp : IsClosed (p : Set E))
+    [FiniteDimensional 𝕜 (E ⧸ p)] : IsTopologicalCompl p q := by
+  haveI : FiniteDimensional 𝕜 q := (p.quotientEquivOfIsCompl q h).finiteDimensional
+  exact .of_isCompl_isClosed h hp q.closed_of_finiteDimensional
 
 end Submodule

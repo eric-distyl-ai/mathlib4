@@ -562,6 +562,21 @@ theorem ContinuousLinearMap.exists_right_inverse_of_surjective [FiniteDimensiona
   let ⟨g, hg⟩ := (f : E →ₗ[𝕜] F).exists_rightInverse_of_surjective hf
   ⟨LinearMap.toContinuousLinearMap g, ContinuousLinearMap.coe_inj.1 hg⟩
 
+/-- A closed submodule with finite-dimensional quotient is closed-complemented in any
+topological vector space (no completeness of the ambient space required, in contrast to
+`Submodule.ClosedComplemented.of_quotient_finiteDimensional`). -/
+theorem Submodule.ClosedComplemented.of_quotient_finiteDimensional_of_isClosed
+    {p : Submodule 𝕜 E} [FiniteDimensional 𝕜 (E ⧸ p)] (hp : IsClosed (p : Set E)) :
+    p.ClosedComplemented := by
+  haveI : IsClosed (p : Set E) := hp
+  haveI : T3Space (E ⧸ p) := inferInstance
+  let mkQL : E →L[𝕜] (E ⧸ p) := { toLinearMap := p.mkQ, cont := continuous_quot_mk }
+  have hsurj : LinearMap.range (mkQL : E →ₗ[𝕜] (E ⧸ p)) = ⊤ := p.range_mkQ
+  rcases ContinuousLinearMap.exists_right_inverse_of_surjective mkQL hsurj with ⟨g, hg⟩
+  have hRightInv : Function.RightInverse g mkQL := fun x => DFunLike.congr_fun hg x
+  have hker : mkQL.ker = p := p.ker_mkQ
+  exact hker ▸ mkQL.closedComplemented_ker_of_rightInverse g hRightInv
+
 /-- If `K` is a complete field and `V` is a finite-dimensional vector space over `K` (equipped with
 any topology so that `V` is a topological `K`-module, meaning `[IsTopologicalAddGroup V]`
 and `[ContinuousSMul K V]`), and `K` is locally compact, then `V` is locally compact.
